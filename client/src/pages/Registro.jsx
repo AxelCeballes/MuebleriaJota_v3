@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import CampoPassword from '../components/CampoPassword';
 
 function Registro() {
   const { registrarUsuario } = useAuth();
@@ -65,11 +66,10 @@ function Registro() {
             required
           />
 
-          <label htmlFor="registro-password">Contraseña</label>
-          <input
+          <CampoPassword
             id="registro-password"
             name="password"
-            type="password"
+            label="Contraseña"
             autoComplete="new-password"
             minLength={8}
             value={formulario.password}

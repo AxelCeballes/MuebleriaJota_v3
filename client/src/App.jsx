@@ -12,6 +12,7 @@ import AdminGestion from './pages/AdminGestion';
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminInicio from './pages/admin/AdminInicio';
 import AdminPedidos from './pages/admin/AdminPedidos';
+import AdminMensajes from './pages/admin/AdminMensajes';
 import AdminClientes from './pages/admin/AdminClientes';
 import AdminPerfil from './pages/admin/AdminPerfil';
 import NotFound from './pages/NotFound';
@@ -392,6 +393,7 @@ function AppContent({
           >
             <Route index element={<AdminInicio />} />
             <Route path="pedidos" element={<AdminPedidos />} />
+            <Route path="mensajes" element={<AdminMensajes />} />
             <Route
               path="productos"
               element={<AdminGestion onProductoGuardado={onProductoCreado} />}

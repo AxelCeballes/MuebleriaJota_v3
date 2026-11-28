@@ -1,17 +1,23 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { EVENTO_MENSAJES_ACTUALIZADOS } from '../../utils/admin';
+import { obtenerMensajesSinLeerAdmin } from '../../services/admin';
 import AdminIcon from './AdminIcon';
 
 const enlaces = [
   { to: '/admin', label: 'Inicio', icono: 'inicio', end: true },
   { to: '/admin/pedidos', label: 'Pedidos', icono: 'pedidos' },
+  { to: '/admin/mensajes', label: 'Mensajes', icono: 'mensajes' },
   { to: '/admin/productos', label: 'Productos', icono: 'productos' },
   { to: '/admin/clientes', label: 'Clientes', icono: 'clientes' },
   { to: '/admin/perfil', label: 'Mi perfil', icono: 'perfil' },
 ];
 
 function AdminLayout() {
+  const { token } = useAuth();
   const [sidebarAbierta, setSidebarAbierta] = useState(false);
+  const [mensajesSinLeer, setMensajesSinLeer] = useState(0);
 
   const cerrarSidebar = () => setSidebarAbierta(false);
 
@@ -25,6 +31,32 @@ function AdminLayout() {
     document.addEventListener('keydown', cerrarConEscape);
     return () => document.removeEventListener('keydown', cerrarConEscape);
   }, [sidebarAbierta]);
+
+  useEffect(() => {
+    let activo = true;
+
+    const actualizarContador = async () => {
+      if (!token) {
+        if (activo) setMensajesSinLeer(0);
+        return;
+      }
+
+      try {
+        const total = await obtenerMensajesSinLeerAdmin(token);
+        if (activo) setMensajesSinLeer(total);
+      } catch {
+        if (activo) setMensajesSinLeer(0);
+      }
+    };
+
+    actualizarContador();
+    window.addEventListener(EVENTO_MENSAJES_ACTUALIZADOS, actualizarContador);
+
+    return () => {
+      activo = false;
+      window.removeEventListener(EVENTO_MENSAJES_ACTUALIZADOS, actualizarContador);
+    };
+  }, [token]);
 
   return (
     <div className="admin-shell">
@@ -49,6 +81,14 @@ function AdminLayout() {
             >
               <AdminIcon nombre={enlace.icono} />
               <span>{enlace.label}</span>
+              {enlace.to === '/admin/mensajes' && mensajesSinLeer > 0 && (
+                <span
+                  className="admin-nav-badge"
+                  aria-label={`${mensajesSinLeer} mensajes sin leer`}
+                >
+                  {mensajesSinLeer}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

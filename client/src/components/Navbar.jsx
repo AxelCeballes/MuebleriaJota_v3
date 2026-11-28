@@ -230,17 +230,6 @@ function Navbar({ cantidadCarrito = 0 }) {
         >
           Contacto
         </NavLink>
-
-        {esAdmin && (
-          <NavLink
-            to="/admin"
-            role="button"
-            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-            onClick={cerrarMenus}
-          >
-            Admin
-          </NavLink>
-        )}
       </nav>
     </header>
   );

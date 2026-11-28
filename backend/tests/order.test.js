@@ -567,6 +567,90 @@ describe('GET /api/pedidos/mis-pedidos', () => {
   });
 });
 
+describe('PATCH /api/pedidos/:id/estado', () => {
+  const actualizarEstado = (id, body, authorization) => {
+    const peticion = request(app).patch(`/api/pedidos/${id}/estado`);
+
+    if (authorization) {
+      peticion.set('Authorization', authorization);
+    }
+
+    return peticion.send(body);
+  };
+
+  test('devuelve 401 sin token', async () => {
+    const respuesta = await actualizarEstado(idInexistente(), { estado: 'confirmado' });
+
+    expect(respuesta.status).toBe(401);
+  });
+
+  test('devuelve 403 para un cliente sin rol admin', async () => {
+    const cliente = await crearUsuarioConToken({ rol: 'customer' });
+
+    const respuesta = await actualizarEstado(
+      idInexistente(),
+      { estado: 'confirmado' },
+      cliente.authorization,
+    );
+
+    expect(respuesta.status).toBe(403);
+  });
+
+  test('devuelve 400 con un estado no permitido', async () => {
+    const { authorization } = await crearUsuarioConToken();
+
+    const respuesta = await actualizarEstado(
+      idInexistente(),
+      { estado: 'enviado' },
+      authorization,
+    );
+
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body.message).toBe('El estado del pedido no es válido.');
+  });
+
+  test('devuelve 404 si el pedido no existe', async () => {
+    const { authorization } = await crearUsuarioConToken();
+
+    const respuesta = await actualizarEstado(
+      idInexistente(),
+      { estado: 'confirmado' },
+      authorization,
+    );
+
+    expect(respuesta.status).toBe(404);
+  });
+
+  test('actualiza el estado sin modificar el stock ni los ítems', async () => {
+    const { authorization, usuario } = await crearUsuarioConToken();
+    const producto = await crearProducto({ stock: 5 });
+    const creado = await enviarPedido({
+      authorization,
+      body: { items: [{ producto: producto._id.toString(), cantidad: 2 }] },
+    });
+
+    expect(creado.status).toBe(201);
+
+    const respuesta = await actualizarEstado(
+      creado.body.data._id,
+      { estado: 'confirmado' },
+      authorization,
+    );
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body.data.estado).toBe('confirmado');
+    expect(respuesta.body.data.usuario.email).toBe(usuario.email);
+    expect(respuesta.body.data.items).toHaveLength(1);
+
+    const pedidoPersistido = await Order.findById(creado.body.data._id).lean();
+    expect(pedidoPersistido.estado).toBe('confirmado');
+    expect(pedidoPersistido.items[0].cantidad).toBe(2);
+
+    const productoPersistido = await Product.findById(producto._id).lean();
+    expect(productoPersistido.stock).toBe(3);
+  });
+});
+
 describe('idempotencia y concurrencia', () => {
   test('el mismo Idempotency-Key no duplica el pedido ni descuenta stock dos veces', async () => {
     const { authorization } = await crearUsuarioConToken();

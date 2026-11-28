@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -53,6 +53,9 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: 'Mis pedidos' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Panel de administración' }),
+    ).not.toBeInTheDocument();
     expect(botonCuenta).toHaveAttribute('aria-expanded', 'true');
   });
 
@@ -78,15 +81,22 @@ describe('Navbar', () => {
     expect(botonCuenta).toHaveFocus();
   });
 
-  it('muestra Admin sólo para administradores y cierra la sesión desde el menú', async () => {
+  it('muestra el panel sólo en el menú de administradores y cierra la sesión', async () => {
     const usuario = userEvent.setup();
     localStorage.setItem('auth_token', 'token');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(perfilDe('admin')));
 
     renderNavbar();
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Admin' })).toBeInTheDocument());
-    await usuario.click(screen.getByRole('button', { name: 'Menú de cuenta' }));
+    const botonCuenta = await screen.findByRole('button', { name: 'Menú de cuenta' });
+    expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument();
+
+    await usuario.click(botonCuenta);
+
+    expect(
+      screen.getByRole('link', { name: 'Panel de administración' }),
+    ).toBeInTheDocument();
+
     await usuario.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
 
     expect(localStorage.getItem('auth_token')).toBeNull();

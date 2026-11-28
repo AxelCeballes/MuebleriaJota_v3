@@ -18,21 +18,30 @@ function ProductDetail({ producto, onAddToCart, onBack }) {
   const [enviandoOpinion, setEnviandoOpinion] = useState(false);
   const [errorResenas, setErrorResenas] = useState('');
   const [mensajeOpinion, setMensajeOpinion] = useState('');
+  const [esEdicion, setEsEdicion] = useState(false);
   const { token, usuario } = useAuth();
 
   useEffect(() => {
     if (!producto?._id) return undefined;
     const controller = new AbortController();
-    fetch(urlDeApi(`/api/resenas/${producto._id}`), { signal: controller.signal })
+    fetch(urlDeApi(`/api/resenas/${producto._id}`), {
+      signal: controller.signal,
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || 'No pudimos cargar las opiniones.');
         setResenas(data.data || []);
         setResumen(data.resumen || { promedio: 0, cantidad: 0 });
+        setEsEdicion(Boolean(data.miOpinion));
+        if (data.miOpinion) {
+          setPuntuacion(data.miOpinion.puntuacion);
+          setComentario(data.miOpinion.comentario);
+        }
       })
       .catch((error) => { if (error.name !== 'AbortError') setErrorResenas(error.message); });
     return () => controller.abort();
-  }, [producto?._id]);
+  }, [producto?._id, token]);
 
   if (!producto) {
     return <div className="product-detail-container"><h1>Producto no encontrado</h1>{onBack && <button type="button" className="text-link" onClick={onBack}>Volver al catálogo →</button>}</div>;
@@ -58,11 +67,21 @@ function ProductDetail({ producto, onAddToCart, onBack }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'No pudimos guardar tu opinión.');
-      setComentario('');
-      const refreshed = await fetch(urlDeApi(`/api/resenas/${_id}`));
+      const refreshed = await fetch(urlDeApi(`/api/resenas/${_id}`), {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
       const refreshedData = await refreshed.json();
-      setResenas(refreshedData.data || []); setResumen(refreshedData.resumen || { promedio: 0, cantidad: 0 });
-      setMensajeOpinion('¡Gracias! Tu opinión quedó publicada.');
+      setResenas(refreshedData.data || []);
+      setResumen(refreshedData.resumen || { promedio: 0, cantidad: 0 });
+      if (refreshedData.miOpinion) {
+        setPuntuacion(refreshedData.miOpinion.puntuacion);
+        setComentario(refreshedData.miOpinion.comentario);
+        setEsEdicion(true);
+        setMensajeOpinion('Tu opinión se actualizó correctamente.');
+      } else {
+        setEsEdicion(false);
+        setComentario('');
+      }
     } catch (error) { setErrorResenas(error.message); }
     finally { setEnviandoOpinion(false); }
   };
@@ -93,7 +112,7 @@ function ProductDetail({ producto, onAddToCart, onBack }) {
         <div className="reviews-heading"><div><p className="eyebrow">EXPERIENCIAS REALES</p><h2 id="reviews-heading">Opiniones de los clientes</h2></div><div className="reviews-summary"><strong>{resumen.promedio ? resumen.promedio.toFixed(1) : '—'}</strong><Estrellas valor={resumen.promedio} /><span>{resumen.cantidad} opiniones</span></div></div>
         {errorResenas && <p className="form-message form-message-error" role="alert">{errorResenas}</p>}
         {resenas.length ? <div className="reviews-list">{resenas.map((review) => <article className="review-item" key={review._id}><div className="review-meta"><strong>{review.nombre}</strong><time dateTime={review.createdAt}>{new Date(review.createdAt).toLocaleDateString('es-AR')}</time></div><Estrellas valor={review.puntuacion} /><p>{review.comentario || 'El comprador calificó este producto.'}</p></article>)}</div> : <p className="reviews-empty">Todavía no hay opiniones. Sé el primero en compartir tu experiencia cuando compres este producto.</p>}
-        <form className="review-form" onSubmit={enviarOpinion}><h3>Dejá tu opinión</h3><label htmlFor="review-rating">Tu valoración</label><select id="review-rating" value={puntuacion} onChange={(event) => setPuntuacion(event.target.value)}><option value="5">5 estrellas</option><option value="4">4 estrellas</option><option value="3">3 estrellas</option><option value="2">2 estrellas</option><option value="1">1 estrella</option></select><label htmlFor="review-comment">Comentario</label><textarea id="review-comment" rows="4" maxLength="1000" value={comentario} onChange={(event) => setComentario(event.target.value)} placeholder="Contanos qué te pareció el producto..." /><button className="btn" type="submit" disabled={enviandoOpinion}>{enviandoOpinion ? 'ENVIANDO...' : 'PUBLICAR OPINIÓN'}</button>{!usuario && <p className="review-help">Necesitás iniciar sesión y haber comprado este producto para opinar.</p>}{mensajeOpinion && <p className="form-message" role="status">{mensajeOpinion}</p>}</form>
+        <form className="review-form" onSubmit={enviarOpinion}><h3>Dejá tu opinión</h3><label htmlFor="review-rating">Tu valoración</label><select id="review-rating" value={puntuacion} onChange={(event) => setPuntuacion(event.target.value)}><option value="5">5 estrellas</option><option value="4">4 estrellas</option><option value="3">3 estrellas</option><option value="2">2 estrellas</option><option value="1">1 estrella</option></select><label htmlFor="review-comment">Comentario</label><textarea id="review-comment" rows="4" maxLength="1000" value={comentario} onChange={(event) => setComentario(event.target.value)} placeholder="Contanos qué te pareció el producto..." /><button className="btn" type="submit" disabled={enviandoOpinion}>{enviandoOpinion ? 'ENVIANDO...' : (esEdicion ? 'EDITAR OPINIÓN' : 'PUBLICAR OPINIÓN')}</button>{!usuario && <p className="review-help">Necesitá iniciar sesión para dejar tu opinión.</p>}{mensajeOpinion && <p className="form-message" role="status">{mensajeOpinion}</p>}</form>
       </section>
     </div>
   );

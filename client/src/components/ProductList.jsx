@@ -96,10 +96,11 @@ function ProductList({
     return <div className={modoCarrusel ? 'featured-carousel-wrap' : undefined}>
       {modoCarrusel && hayMasProductos && <div className="carousel-controls">
         <button type="button" aria-label="Productos anteriores" onClick={() => desplazarCarrusel(-1)}>‹</button>
+        <span className="carousel-dash">·</span>
         <button type="button" aria-label="Productos siguientes" onClick={() => desplazarCarrusel(1)}>›</button>
       </div>}
       {grilla}
-      {modoCarrusel && <Link className="text-link featured-all-link" to="/productos">Ver todos los productos →</Link>}
+      {modoCarrusel && <Link className="text-link featured-all-link" to="/productos">Ver todos los productos <span className="arrow-forward">→</span></Link>}
     </div>;
   }
 

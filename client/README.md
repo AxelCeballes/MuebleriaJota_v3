@@ -1,16 +1,32 @@
-# React + Vite
+# Cliente — Hermanos Jota
 
-Esta plantilla ofrece una configuración mínima para trabajar con React en Vite con HMR y algunas reglas de Oxlint.
+Frontend de React 19 + Vite + React Router DOM del e-commerce de mueblería Hermanos Jota.
 
-Actualmente hay dos plugins oficiales disponibles:
+## Scripts disponibles
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) usa [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) usa [SWC](https://swc.rs/)
+| Comando | Qué hace |
+|---|---|
+| `npm install` | Instala dependencias del cliente |
+| `npm run dev` | Inicia Vite en modo desarrollo (puerto 5173, reenvía `/api` al backend local) |
+| `npm run build` | Genera la versión de producción en `dist` |
+| `npm run preview` | Previsualiza localmente el build de producción |
+| `npm test` | Ejecuta los tests con Vitest |
+| `npm run lint` | Analiza el código con oxlint |
+| `npm run test:watch` | Tests en modo interactivo |
 
-## React Compiler
+## Variables de entorno
 
-El React Compiler no está habilitado en esta plantilla por su impacto en el rendimiento de desarrollo y de compilación. Para agregarlo, consultá [esta documentación](https://react.dev/learn/react-compiler/installation).
+| Variable | Descripción | Requerido |
+|---|---|---|
+| `VITE_API_BASE` | URL base de la API (sin barra final). Vacío en desarrollo = proxy de Vite a `http://localhost:3000`. En producción, URL pública del backend (ej. Render). | No (vacío = proxy local) |
 
-## Ampliar la configuración de Oxlint
+> Nunca ponga `JWT_SECRET` ni ningún secreto en variables `VITE_*`.
 
-Si estás desarrollando una aplicación para producción, te recomendamos usar TypeScript con las reglas de linting con conocimiento de tipos habilitadas. Revisá la [plantilla de TS](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) para ver cómo integrar TypeScript y las reglas de Oxlint relacionadas con TypeScript en tu proyecto.
+## Convenciones
+
+- Estado global de productos y carrito en `client/src/App.jsx` (con `AuthProvider` → `BrowserRouter` → catálogo → `CartProvider` → `AppContent`).
+- El carrito persiste en `localStorage` (`carrito`, ids de producto) y se vacía sólo con pedido confirmado.
+- Usa `resolverImagenUrl` para resolver imágenes de GridFS o rutas estáticas.
+- Mensajes visibles en español rioplatense.
+
+Para el contexto completo del proyecto ver el [`README.md`](../README.md) y las instrucciones en [`AGENTS.md`](../AGENTS.md).

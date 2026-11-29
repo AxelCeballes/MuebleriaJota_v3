@@ -300,3 +300,43 @@ Al terminar una fase:
 2. Actualizar la fila de la fase con estado, evidencia y commits.
 3. Si hay tests fallidos o puntos sin resolver, mantener la fase como **En curso** y detallar el bloqueo.
 4. Commitear y pushear la actualización junto con los cambios de la fase.
+
+---
+
+## 10. Mejoras posteriores en la rama `mejoras-frontend` (2026-11-29)
+
+Tras el cierre del Sprint 8 en `main`, la rama de trabajo `mejoras-frontend` recibió una auditoría y correcciones puntuales, más mejoras visuales de la sección «Selección Jota».
+
+### 10.1. Corrección del sistema de reseñas (commit `f42742c`)
+
+- Problema: el `GET /api/resenas/:productId` declaraba autenticación pública pero no usaba `autenticarOpcional`, por lo que `request.user` quedaba siempre en `undefined` y `miOpinion`/`esPropia` nunca se devolvían.
+- Solución: se agregó el middleware `autenticarOpcional` en `backend/middleware/auth.js` y se aplicó a la ruta GET; el POST sigue con `requireAuth`.
+- Se ampliaron los tests de `backend/tests/review.test.js` (compra con pedido no pagado, 403 sin compra, edición sin duplicar, rangos 1–5, comentario >1000, opinión propia/ajena, promedio en edición).
+
+### 10.2. Rediseño de la sección «Selección Jota» (commits `ee12c09` y `278df52`)
+
+- Encabezado: guion decorativo a la derecha de la etiqueta, espaciado compacto.
+- Carrusel: fondo propio (`#f0dfc9`) con radio y sombra, flechas laterales centradas verticalmente, deshabilitadas al llegar a los extremos.
+- Tarjetas: altura igual y dimensiones reducidas para sección más compacta.
+- CTA: «Ver todos los productos →» redefinido como botón terracota con hover.
+
+### 10.3. Verificación (rama `mejoras-frontend`)
+
+| Área | Comando / Evidencia | Resultado |
+|---|---|---|
+| Backend | `npm test` | 7 suites, **145/145 tests** |
+| Frontend | `npm test` | 12 archivos, **87/87 tests** |
+| Frontend | `npm run build` | OK |
+| Frontend | `npm run lint` | 0 errores, 2 warnings conocidos |
+| Visión en local | `http://localhost:5173` + backend en `:3000` | Catálogo cargado, sin errores de consola, carrusel y CTA verificados |
+
+### 10.4. Estado actual
+
+- Rama de trabajo activa: `mejoras-frontend`.
+- Sin cambios aplicados al modelo Product en este bloque (los campos `ambiente`, `ratingAverage` y `ratingCount` ya forman parte del esquema vigente).
+- Sin cambios de base de datos pendientes: la migración con `ambiente` sobre los 11 productos del catálogo ya quedó aplicada en Atlas.
+
+### 10.5. Pendientes
+
+- No se implementó selección automática del carrusel.
+- La Fase 7 (despliegue real) sigue pendiente.

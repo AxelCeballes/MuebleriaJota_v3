@@ -78,13 +78,14 @@ El JWT contiene sólo `sub` (id del usuario) y `rol`. No incluye email, nombre n
 
 `backend/middleware/auth.js`:
 
-- `requireAuth`: valida el esquema `Bearer`, la firma, la expiración y que el usuario exista. Carga `request.user` con `{ id, nombre, email, rol }`.
+- `requireAuth`: valida el esquema `Bearer`, la firma, la expiración y que el usuario exista. Carga `request.user` con `{ id, nombre, email, rol }`. Devuelve `401` ante ausencia, token inválido o expirado, o usuario inexistente.
 - `requireRole('admin')`: exige un usuario autenticado con alguno de los roles indicados. Devuelve `403` si el rol no alcanza.
+- `autenticarOpcional`: autenticación opcional. Se usa en consultas públicas (reseñas) para resolver el usuario cuando llega un token válido y continuar como anónimo cuando no hay token, el esquema no es `Bearer`, el token es inválido/expiró o el usuario no existe. No devuelve error: la ruta sigue pública.
 
 Uso previsto en fases siguientes:
 
 ```js
-router.post('/', requireAuth, requireRole('admin'), createProduct);
+router.get('/productos/:productId/resenas', autenticarOpcional, getReviews);
 ```
 
 ## Rutas administrativas protegidas (Fase 2)

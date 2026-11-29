@@ -47,8 +47,8 @@ npm run dev
 Para verificar ambos proyectos:
 
 ```sh
-cd backend && npm test     # Jest + MongoMemoryReplSet: 7 suites, 145 tests
-cd client && npm test      # Vitest: 12 archivos, 87 tests
+cd backend && npm test     # Jest + MongoMemoryReplSet: 8 suites, 160 tests
+cd client && npm test      # Vitest: 13 archivos, 89 tests
 cd client && npm run lint  # oxlint: 0 errores, 2 warnings conocidos
 cd client && npm run build # genera dist/
 ```

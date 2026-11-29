@@ -340,3 +340,15 @@ Tras el cierre del Sprint 8 en `main`, la rama de trabajo `mejoras-frontend` rec
 
 - No se implementó selección automática del carrusel.
 - La Fase 7 (despliegue real) sigue pendiente.
+
+### 10.6. Integración con `origin/main` (commits `7ebaaf8`, `1730cc4`)
+
+- Se incorporaron los dos commits faltantes de `origin/main` mediante merge en la rama de trabajo: `7ebaaf8` (`feat: add admin messaging and order management`) y `1730cc4` (`feat: add password visibility toggle`).
+- El merge dejó resueltos los conflictos de `backend/app.js` (rutas `/api/resenas` y `/api/mensajes`) y `client/src/App.jsx` (se conservaron las mejoras de reseñas/carrusel y se sumaron las rutas de mensajes).
+- Verificación post-merge: backend `npm test` → 8 suites, 160/160 tests; cliente `npm test` → 13 archivos, 89/89 tests; `npm run build` OK; `npm run lint` 0 errores.
+
+### 10.7. Estado actual (post-merge)
+
+- Rama de trabajo activa: `mejoras-frontend` con merge `1e5a63c` sobre `679f1e2`.
+- Sin cambios aplicados al modelo Product en este bloque (los campos `ambiente`, `ratingAverage` y `ratingCount` ya forman parte del esquema vigente).
+- Sin cambios de base de datos pendientes: la migración con `ambiente` sobre los 11 productos del catálogo ya quedó aplicada en Atlas.

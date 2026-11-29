@@ -149,7 +149,7 @@ npm run test:watch
 ```
 
 **Resultado de ejecución verificado (rama `mejoras-frontend`)**:
-- **7 suites aprobadas**, **145 tests exitosos** de 145 totales.
+- **8 suites aprobadas**, **160 tests exitosos** de 160 totales.
 - **Cobertura**: CRUD de productos y GridFS, importación idempotente del catálogo heredado, CORS y preflight (`Idempotency-Key`), registro/login/perfil con bcrypt y JWT, roles `customer`/`admin`, protección de escrituras (`401`/`403`), pedidos con precios calculados en servidor, stock atómico, idempotencia y aislamiento por usuario, y reseñas (compra verificada, edición sin duplicar, rangos de puntuación, límite de comentario, promedio y opinión propia). Las transacciones se prueban con `MongoMemoryReplSet`; nunca se conecta a Atlas ni a producción.
 
 ### Frontend
@@ -171,7 +171,7 @@ npm run test:watch
 ```
 
 **Resultado de ejecución verificado (rama `mejoras-frontend`)**:
-- **12 archivos de prueba**, **87 tests exitosos** de 87 totales. Sin suites fallidas ni omitidas.
+- **13 archivos de prueba**, **89 tests exitosos** de 89 totales. Sin suites fallidas ni omitidas.
 - **Cobertura**: stock y utilidades, carrito y checkout, contextos de autenticación y carrito, `ProtectedRoute`, login/registro, navbar condicional, historial de pedidos, administración e integración de `App` con `AuthProvider`, `CartProvider` y router reales (catálogo, carrito persistente, checkout autenticado y redirección de visitantes al login).
 - `npm run lint` termina sin errores (dos advertencias conocidas de `react(set-state-in-effect)` en `App.jsx` y `MisPedidos.jsx`) y `npm run build` genera `dist` correctamente.
 

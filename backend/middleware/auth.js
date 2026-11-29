@@ -58,6 +58,49 @@ const requireAuth = (request, response, next) => {
   Promise.resolve(autenticar(request, response, next)).catch(next);
 };
 
+// Autenticación opcional: resuelve el usuario si viene un token válido y
+// continúa como anónimo cuando no hay token o el token no es válido.
+const autenticarOpcional = async (request, response, next) => {
+  const encabezado = request.headers.authorization;
+
+  if (!encabezado) {
+    return next();
+  }
+
+  const [esquema, token, extra] = encabezado.trim().split(/\s+/);
+
+  if (!/^Bearer$/i.test(esquema || '') || !token || extra) {
+    return next();
+  }
+
+  let payload;
+
+  try {
+    payload = jwt.verify(token, obtenerJwtSecret());
+  } catch (error) {
+    return next();
+  }
+
+  if (!payload || typeof payload.sub !== 'string' || !mongoose.Types.ObjectId.isValid(payload.sub)) {
+    return next();
+  }
+
+  const usuario = await User.findById(payload.sub).select('nombre email rol');
+
+  if (!usuario) {
+    return next();
+  }
+
+  request.user = {
+    id: usuario._id.toString(),
+    nombre: usuario.nombre,
+    email: usuario.email,
+    rol: usuario.rol,
+  };
+
+  return next();
+};
+
 const requireRole = (...rolesPermitidos) => (request, response, next) => {
   if (!request.user) {
     return responderNoAutorizado(response, 'Necesitás iniciar sesión para continuar.');
@@ -76,4 +119,5 @@ const requireRole = (...rolesPermitidos) => (request, response, next) => {
 module.exports = {
   requireAuth,
   requireRole,
+  autenticarOpcional,
 };

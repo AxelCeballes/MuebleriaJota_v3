@@ -17,10 +17,10 @@ Mueblería Jota es una tienda web MERN. El frontend está hecho con React, Vite 
 - `backend/index.js`: validación de configuración de auth, MongoDB e inicio/cierre del servidor.
 - `backend/app.js`: middleware general, health, rutas y errores.
 - `backend/config/`: Mongoose, CORS y validación de JWT/bcrypt.
-- `backend/models/`: esquemas `Product`, `User` y `Order`.
-- `backend/controllers/`: productos, imágenes, autenticación y pedidos.
-- `backend/routes/`: `/api/productos`, `/api/imagenes`, `/api/auth` y `/api/pedidos`.
-- `backend/middleware/`: JWT/roles y carga de imágenes.
+- `backend/models/`: esquemas `Product`, `User`, `Order` y `Review`.
+- `backend/controllers/`: productos, imágenes, autenticación, pedidos y reseñas.
+- `backend/routes/`: `/api/productos`, `/api/imagenes`, `/api/auth`, `/api/pedidos` y `/api/resenas`.
+- `backend/middleware/`: JWT/roles, `autenticarOpcional` y carga de imágenes.
 - `backend/services/imageStorage.js`: acceso al bucket GridFS `imagenesProductos`.
 - `backend/services/productSeed.js`: importación idempotente del catálogo heredado.
 - `backend/data/productosLegado.js`: los 11 productos originales de MuebleriaJota_v2.
@@ -47,8 +47,8 @@ npm run dev
 Para verificar ambos proyectos:
 
 ```sh
-cd backend && npm test     # Jest + MongoMemoryReplSet: 6 suites, 137 tests
-cd client && npm test      # Vitest: 12 archivos, 87 tests
+cd backend && npm test     # Jest + MongoMemoryReplSet: 8 suites, 160 tests
+cd client && npm test      # Vitest: 13 archivos, 89 tests
 cd client && npm run lint  # oxlint: 0 errores, 2 warnings conocidos
 cd client && npm run build # genera dist/
 ```
@@ -69,14 +69,20 @@ cd client && npm run build # genera dist/
 - `/api/auth/register` y `/api/auth/login`: públicos; `/api/auth/me`: autenticado. El registro siempre crea `customer`; usa `scripts/promoteAdmin.js` para el primer admin.
 - `POST /api/imagenes`: exige `Bearer` y rol `admin`; recibe multipart en el campo `imagen`, valida JPG/PNG/WebP y limita el archivo a 3 MB. `GET /api/imagenes/:id` es público.
 - `/api/pedidos`: `POST` y `GET /mis-pedidos` exigen `Bearer`. El cliente envía ids y cantidades; el servidor calcula precios/total, valida stock y guarda el snapshot del producto.
+- `/api/resenas`: `GET /:productId` es público con autenticación opcional (usa `autenticarOpcional`; con token válido agrega `miOpinion` y `esPropia`); `POST /:productId` exige `Bearer` (compra asociada al usuario). El promedio (`ratingAverage`) y la cantidad (`ratingCount`) del producto se actualizan al crear/editar reseñas.
 - Las imágenes nuevas se guardan en GridFS `imagenesProductos`; `imagenUrl` conserva `/api/imagenes/<ObjectId>`. No guardes archivos subidos en disco local.
-- El modelo `Product` usa `nombre`, `descripcion`, `precio`, `stock`, `imagenUrl`, `categoria`, `especificaciones` y `destacado`. No lo renombres ni lo reemplaces: `User` y `Order` son modelos nuevos y separados.
-- `scripts/migrateProductos.js` importa los 11 productos de `data/productosLegado.js` usando el nombre exacto como clave (idempotente: actualiza, no duplica), sube las imágenes de `client/public/img` a GridFS y conserva el stock existente salvo que se pase `--stock`/`STOCK_INICIAL`. Es manual: nunca lo ejecutes automáticamente ni contra una base sin confirmación.
+- El modelo `Product` usa `nombre`, `descripcion`, `precio`, `stock`, `imagenUrl`, `categoria`, `ambiente`, `especificaciones`, `destacado`, `ratingAverage` y `ratingCount`. No lo renombres ni lo reemplaces: `User` y `Order` son modelos nuevos y separados.
+- El modelo `Review` usa `producto`, `usuario`, `puntuacion` (entero 1–5) y `comentario` (máx. 1000); índice único `{ producto, usuario }`. La autorización exige pedido no cancelado que incluya el producto; no se exige pago ni entrega.
+- `scripts/migrateProductos.js` importa los 11 productos de `data/productosLegado.js` usando el nombre exacto como clave (idempotente: actualiza, no duplica), sube las imágenes de `client/public/img` a GridFS, conserva el stock existente salvo que se pase `--stock`/`STOCK_INICIAL` y registra el ambiente de cada producto. Es manual: nunca lo ejecutes automáticamente ni contra una base sin confirmación.
 
 ## Frontend y convenciones
 
-- Rutas principales: `/`, `/productos`, `/productos/:id`, `/contacto`, `/carrito`, `/login`, `/registro`, `/perfil`, `/mis-pedidos` y `/admin/crear-producto`.
+- Rutas principales: `/`, `/productos`, `/productos/:id`, `/contacto`, `/carrito`, `/login`, `/registro`, `/perfil`, `/mis-pedidos` y `/admin` (con hijos `/admin/productos`, `/admin/pedidos`, `/admin/clientes`, `/admin/perfil`; `/admin/crear-producto` redirige a `/admin/productos`).
 - `/admin/crear-producto` está detrás de `ProtectedRoute roles={['admin']}`. Las escrituras admin envían `Authorization: Bearer <token>`; la interfaz valida, pero la API es la única fuente de verdad.
+- La portada (`HomePage`) renderiza `ProductList` con `mostrarBuscador={false}` y `modoCarrusel={true}`: sólo muestra los productos con `destacado: true` (selección manual del administrador).
+- El carrusel usa `featured-carousel-stage`, flechas laterales (`carousel-arrow-prev`/`carousel-arrow-next`) con estado `puedeRetroceder`/`puedeAvanzar` basado en el scroll, y fondo beige propio del stage. No hay selección automática por rating/reseñas.
+- Los filtros del catálogo (`ProductList`) son independientes y se combinan en tiempo real: búsqueda, ambiente, tipo/categoría y rango de precios.
+- El detalle del producto (`ProductDetail`) muestra ambiente/categoría, precio, especificaciones, reseñas con promedio (`ratingAverage`) y cantidad (`ratingCount`), y el formulario de opinar/editar (`GET /api/resenas` con token opcional para `miOpinion`, `esPropia`). El backend es la autoridad en validaciones.
 - `AuthContext` guarda el JWT en `localStorage` (`auth_token`) y lo valida con `/api/auth/me` al recargar. Un `401`/4xx descarta la sesión; un `5xx` o fallo de red conserva el token, no expone `usuario` sin validar y habilita `reintentarRestauracion()`. `ProtectedRoute` muestra ese reintento en lugar de redirigir al login. Tiempo de espera de sesión y redirección con retorno al destino: no lo rompas.
 - La composición de `App` es `AuthProvider` → `BrowserRouter` → `AppCatalogo` (catálogo) → `CartProvider` → `AppContent`. No llames `useCart`/`useCheckout` por encima o fuera de sus providers; `App.test.jsx` cubre la integración completa.
 - El carrito se conserva en `localStorage` (`carrito`, ids de producto). `useCheckout` envía ids/cantidades con Bearer e `Idempotency-Key`; vacía el carrito **sólo** con pedido confirmado. No es una pasarela de pagos.

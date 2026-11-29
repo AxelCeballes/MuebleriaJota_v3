@@ -21,7 +21,7 @@ Proyecto académico — Sprint 8
 
 ## 📖 Descripción
 
-**Hermanos Jota** es una aplicación **MERN** (MongoDB, Express, React, Node.js) para una mueblería de diseño con identidad argentina. El frontend, desarrollado con **React y Vite**, consume una **API REST** construida con **Node.js y Express**. Los productos, usuarios y pedidos se guardan en **MongoDB** mediante Mongoose, y las imágenes subidas desde la administración se almacenan en GridFS (`imagenesProductos`). La API exige **JWT** para escribir productos, subir imágenes y crear o consultar pedidos; el registro público siempre crea usuarios `customer`.
+**Hermanos Jota** es una aplicación **MERN** (MongoDB, Express, React, Node.js) para una mueblería de diseño con identidad argentina. El frontend, desarrollado con **React y Vite**, consume una **API REST** construida con **Node.js y Express**. Los productos, usuarios, pedidos y reseñas se guardan en **MongoDB** mediante Mongoose, y las imágenes subidas desde la administración se almacenan en GridFS (`imagenesProductos`). La API exige **JWT** para escribir productos, subir imágenes y crear o consultar pedidos; el registro público siempre crea usuarios `customer`. Los compradores autenticados pueden dejar una opinión por producto y el promedio se refleja en el catálogo.
 
 ---
 
@@ -39,14 +39,15 @@ Proyecto académico — Sprint 8
 
 ## ✨ Funcionalidades
 
-- 🏠 **Portada** con hero y piezas destacadas
-- 🛋️ **Catálogo** con búsqueda de productos
-- 🔍 **Detalle del producto** con imagen, precio, descripción y especificaciones
+- 🏠 **Portada** con hero y sección «Selección Jota»: carrusel horizontal compacto de productos destacados (selección manual desde el administrador), con fondo propio, flechas a ambos lados y llamada a la acción al catálogo
+- 🛋️ **Catálogo** con búsqueda y filtros combinables por ambiente, tipo de mueble y rango de precios
+- 🔍 **Detalle del producto** compacto con imagen, precio, ambiente, categoría, descripción, especificaciones y opiniones
+- ⭐ **Reseñas**: cualquier usuario autenticado que haya encargado el producto puede puntuarlo de 1 a 5 y comentar (hasta 1000 caracteres); una sola opinión por usuario y producto, editable, con promedio y cantidad actualizados en el producto
 - 🛒 **Carrito** con cantidades, subtotales, total y persistencia en `localStorage`
 - ✉️ **Contacto** con formulario
 - 🔄 Estados de carga y error al consultar la API, con opción para reintentar
-- 🧰 Sección de administración para gestionar productos (sólo usuarios `admin`)
-- ➕ Crear productos, ✏️ editarlos y 🗑️ eliminarlos
+- 🧰 Sección de administración para gestionar productos, pedidos y clientes (sólo usuarios `admin`)
+- ➕ Crear productos, ✏️ editarlos y 🗑️ eliminarlos, con ambiente, categoría, especificaciones y destacado
 - 🖼️ Subir imágenes desde el dispositivo y guardarlas en MongoDB GridFS
 - 🔐 Registro, login, perfil y sesión persistida con JWT; rutas privadas con retorno al destino
 - 📦 Pedidos reales: el checkout envía ids y cantidades, el servidor calcula precios y descuenta stock
@@ -147,9 +148,9 @@ cd backend
 npm run test:watch
 ```
 
-**Resultado de ejecución verificado (Sprint 8)**:
-- **6 suites aprobadas**, **137 tests exitosos** de 137 totales.
-- **Cobertura**: CRUD de productos y GridFS, importación idempotente del catálogo heredado, CORS y preflight (`Idempotency-Key`), registro/login/perfil con bcrypt y JWT, roles `customer`/`admin`, protección de escrituras (`401`/`403`), pedidos con precios calculados en servidor, stock atómico, idempotencia y aislamiento por usuario. Las transacciones se prueban con `MongoMemoryReplSet`; nunca se conecta a Atlas ni a producción.
+**Resultado de ejecución verificado (rama `mejoras-frontend`)**:
+- **8 suites aprobadas**, **160 tests exitosos** de 160 totales.
+- **Cobertura**: CRUD de productos y GridFS, importación idempotente del catálogo heredado, CORS y preflight (`Idempotency-Key`), registro/login/perfil con bcrypt y JWT, roles `customer`/`admin`, protección de escrituras (`401`/`403`), pedidos con precios calculados en servidor, stock atómico, idempotencia y aislamiento por usuario, y reseñas (compra verificada, edición sin duplicar, rangos de puntuación, límite de comentario, promedio y opinión propia). Las transacciones se prueban con `MongoMemoryReplSet`; nunca se conecta a Atlas ni a producción.
 
 ### Frontend
 
@@ -169,8 +170,8 @@ cd client
 npm run test:watch
 ```
 
-**Resultado de ejecución verificado (Sprint 8)**:
-- **12 archivos de prueba**, **87 tests exitosos** de 87 totales. Sin suites fallidas ni omitidas.
+**Resultado de ejecución verificado (rama `mejoras-frontend`)**:
+- **13 archivos de prueba**, **89 tests exitosos** de 89 totales. Sin suites fallidas ni omitidas.
 - **Cobertura**: stock y utilidades, carrito y checkout, contextos de autenticación y carrito, `ProtectedRoute`, login/registro, navbar condicional, historial de pedidos, administración e integración de `App` con `AuthProvider`, `CartProvider` y router reales (catálogo, carrito persistente, checkout autenticado y redirección de visitantes al login).
 - `npm run lint` termina sin errores (dos advertencias conocidas de `react(set-state-in-effect)` en `App.jsx` y `MisPedidos.jsx`) y `npm run build` genera `dist` correctamente.
 
@@ -212,12 +213,30 @@ El esquema Mongoose en `backend/models/Product.js` define los siguientes campos:
 | `stock` | Number | No | Default: `0`, `min: [0, 'El stock debe ser mayor o igual a cero.']`, entero (`Number.isInteger`) |
 | `imagenUrl` | String | No | Default: `''`, `trim: true` |
 | `categoria` | String | No | `trim: true` |
+| `ambiente` | String | No | Default: `''`, `trim: true`. Ambiente del mueble (`Living`, `Dormitorio`, `Comedor`, `Oficina`, etc.) |
+| `ratingAverage` | Number | No | Default: `0`, entre 0 y 5. Promedio de reseñas, recalculado al crear o editar una opinión |
+| `ratingCount` | Number | No | Default: `0`, `min: 0`. Cantidad de reseñas del producto |
 | `especificaciones` | [Object] | No | Default: `undefined`, array de `{ label, value }` con ambos campos obligatorios y `trim: true` |
-| `destacado` | Boolean | No | Default: `false` |
+| `destacado` | Boolean | No | Default: `false`. Selección **manual** que alimenta el carrusel de la portada |
 
 - **Especificaciones**: Subdocumentos con `label` y `value` (ambos obligatorios), sin `_id` propio. Se usan para mostrar detalles técnicos en la ficha del producto.
 - **Imágenes**: Se guardan en el bucket GridFS `imagenesProductos`. El documento de producto conserva `imagenUrl` con la ruta `/api/imagenes/<ObjectId>`. Validación en la API: JPG, PNG o WebP, máximo 3 MB.
 - **Metadatos**: El esquema activa `timestamps: true` (campos automáticos `createdAt` y `updatedAt`) y desactiva `versionKey` (`__v: false`).
+
+## 🗂️ Modelo Review
+
+El esquema Mongoose en `backend/models/Review.js` guarda las opiniones de los compradores:
+
+| Campo | Tipo | Requerido | Validación / Valor por defecto |
+|---|---|---|---|
+| `producto` | ObjectId (`Product`) | ✅ Sí | Indexado |
+| `usuario` | ObjectId (`User`) | ✅ Sí | — |
+| `puntuacion` | Number | ✅ Sí | Entero entre 1 y 5 |
+| `comentario` | String | No | Default: `''`, `trim: true`, máximo 1000 caracteres |
+
+- **Índice único** `{ producto: 1, usuario: 1 }`: impide reseñas duplicadas del mismo usuario sobre el mismo producto, incluso ante concurrencia.
+- **Índice de consulta** `{ producto: 1, createdAt: -1 }` para listar las opiniones más recientes.
+- **Reglas de negocio**: sólo puede opinar un usuario autenticado con un pedido no cancelado que incluya el producto. No se exige pago ni entrega. Al volver a opinar se **actualiza** la reseña existente (`upsert`) y se recalculan `ratingAverage` y `ratingCount` del producto.
 
 ---
 
@@ -240,14 +259,18 @@ Base local: `http://localhost:3000/api`.
 | `GET` | `/auth/me` | Autenticado | Perfil del usuario del token |
 | `POST` | `/pedidos` | Autenticado | Crear pedido con `{ items: [{ producto, cantidad }] }` y `Idempotency-Key` opcional |
 | `GET` | `/pedidos/mis-pedidos` | Autenticado | Historial del usuario autenticado |
+| `GET` | `/resenas/:productId` | Público (auth opcional) | Listar opiniones y resumen del producto; con token válido agrega `miOpinion` y `esPropia` |
+| `POST` | `/resenas/:productId` | Autenticado | Crear o actualizar la opinión del usuario sobre el producto |
 
 Las rutas protegidas exigen `Authorization: Bearer <token>`. Las de administración requieren además el rol `admin`.
+
+**Reseñas**: `GET /api/resenas/:productId` responde siempre como público. Si llega un token válido, `request.user` queda disponible y la respuesta incluye `miOpinion` (puntuación y comentario del usuario) y el flag `esPropia` en cada opinión; un token ausente o inválido no bloquea la consulta. `POST /api/resenas/:productId` recibe `{ puntuacion, comentario }`, valida entero 1–5 y comentario de hasta 1000 caracteres, exige un pedido no cancelado del usuario que incluya el producto (`403` si no lo encargó) y hace `upsert` por usuario y producto.
 
 **Respuestas de error esperadas**:
 
 - `400 Bad Request`: Datos requeridos ausentes, valores no válidos (precio/stock negativos o no enteros), formato de ID incorrecto (`ObjectId` inválido), JSON inválido, email duplicado o datos de pedido inválidos.
 - `401 Unauthorized`: Falta el token, es inválido/expiró o el usuario ya no existe.
-- `403 Forbidden`: El usuario autenticado no tiene el rol `admin` para esa operación.
+- `403 Forbidden`: El usuario autenticado no tiene el rol `admin` para esa operación o intenta opinar sobre un producto que no encargó.
 - `404 Not Found`: Producto no encontrado, imagen no encontrada o ruta no existente.
 - `409 Conflict`: Stock insuficiente al crear un pedido o envío idempotente todavía en procesamiento.
 - `413 Payload Too Large`: La imagen supera el límite máximo de 3 MB.
@@ -261,11 +284,12 @@ Las rutas protegidas exigen `Authorization: Bearer <token>`. Las de administraci
 
 1. **React (cliente)**: `AppCatalogo` carga el catálogo y envuelve `AppContent` con `CartProvider`, que recibe la lista de productos; dentro de ambos providers vive el router con las páginas. `AuthContext` guarda el JWT en `localStorage` (`auth_token`) y lo valida con `GET /api/auth/me` al recargar: un `401` descarta la sesión; un `5xx` o un fallo de red conserva el token, no muestra usuario sin validar y habilita un reintento.
 2. **Rutas protegidas**: `ProtectedRoute` espera la validación de sesión y redirige a `/login` conservando el destino; si la validación falló por un problema temporal, ofrece REINTENTAR en lugar de cerrar la sesión. El navbar muestra enlaces según sesión y rol.
-3. **API (Express)**: `app.js` aplica CORS con `Content-Type`, `Authorization` e `Idempotency-Key`, limita el JSON a 20 kb y monta `/api/productos`, `/api/imagenes`, `/api/auth` y `/api/pedidos`.
-4. **Autenticación y autorización**: `requireAuth` verifica firma, expiración y existencia del usuario; `requireRole('admin')` protege escrituras de catálogo e imágenes. El `userId` nace del token, nunca del cuerpo.
-5. **Mongoose y Atlas**: los controladores usan los modelos `Product`, `User` y `Order`; las imágenes se guardan en GridFS (`imagenesProductos`).
+3. **API (Express)**: `app.js` aplica CORS con `Content-Type`, `Authorization` e `Idempotency-Key`, limita el JSON a 20 kb y monta `/api/productos`, `/api/imagenes`, `/api/auth`, `/api/pedidos` y `/api/resenas`.
+4. **Autenticación y autorización**: `requireAuth` verifica firma, expiración y existencia del usuario; `requireRole('admin')` protege escrituras de catálogo e imágenes; `autenticarOpcional` resuelve `request.user` cuando hay token válido sin bloquear las consultas públicas de reseñas. El `userId` nace del token, nunca del cuerpo.
+5. **Mongoose y Atlas**: los controladores usan los modelos `Product`, `User`, `Order` y `Review`; las imágenes se guardan en GridFS (`imagenesProductos`).
 6. **Checkout**: el cliente envía ids y cantidades con Bearer e `Idempotency-Key`; el servidor recarga los productos, calcula precios y total, descuenta stock dentro de una transacción y guarda un snapshot en `Order`.
-7. **Respuesta**: con `201` el cliente vacía el carrito, recarga el catálogo y muestra el número de pedido; ante `400`/`401`/`403`/`409` o error de red, conserva el carrito y muestra el mensaje en español.
+7. **Reseñas**: el cliente consulta `GET /api/resenas/:productId` (con token si hay sesión) y publica con `POST`; el servidor valida la compra, guarda o actualiza la opinión y recalcula `ratingAverage`/`ratingCount` del producto.
+8. **Respuesta**: con `201` el cliente vacía el carrito, recarga el catálogo y muestra el número de pedido; ante `400`/`401`/`403`/`409` o error de red, conserva el carrito y muestra el mensaje en español.
 
 ### Auditoría y limitaciones conocidas
 
@@ -287,7 +311,7 @@ No hay campo de rol libre en el formulario de registro.
 
 ### Importar el catálogo heredado
 
-Los 11 productos de [MuebleriaJota_v2](https://github.com/AxelCeballes/MuebleriaJota_v2) se importan con `backend/scripts/migrateProductos.js`. Los datos originales (`nombre`, `descripcion`, `precio`, `categoria`, `especificaciones` y `destacado`) están en `backend/data/productosLegado.js` y se conservan exactamente.
+Los 11 productos de [MuebleriaJota_v2](https://github.com/AxelCeballes/MuebleriaJota_v2) se importan con `backend/scripts/migrateProductos.js`. Los datos originales (`nombre`, `descripcion`, `precio`, `categoria`, `ambiente`, `especificaciones` y `destacado`) están en `backend/data/productosLegado.js` y se conservan exactamente.
 
 El script:
 
@@ -348,16 +372,16 @@ Conectar el repositorio y establecer **Root Directory** en `client`. Configurar 
 MuebleriaJota_v3/
 ├── README.md
 ├── AGENTS.md
-├── docs/                         # Plan del Sprint 8 y protocolo de trabajo
+├── docs/                         # Plan del Sprint 8, autenticación y protocolo de trabajo
 ├── backend/
 │   ├── app.js                    # CORS, rutas y manejo de errores
 │   ├── index.js                  # Validación de auth, MongoDB y servidor
 │   ├── config/                   # Base de datos, CORS y variables de JWT/bcrypt
-│   ├── controllers/              # Productos, imágenes, auth y pedidos
+│   ├── controllers/              # Productos, imágenes, auth, pedidos y reseñas
 │   ├── data/                     # Catálogo heredado de MuebleriaJota_v2
-│   ├── middleware/               # JWT, roles y carga de imágenes
-│   ├── models/                   # Product, User y Order
-│   ├── routes/                   # /api/productos, /imagenes, /auth y /pedidos
+│   ├── middleware/               # JWT/roles, auth opcional y carga de imágenes
+│   ├── models/                   # Product, User, Order y Review
+│   ├── routes/                   # /api/productos, /imagenes, /auth, /pedidos y /resenas
 │   ├── scripts/                  # Importación del catálogo y promoción a admin
 │   ├── services/                 # GridFS e importación idempotente del catálogo
 │   └── tests/                    # Suites Jest con MongoMemoryReplSet
@@ -367,10 +391,10 @@ MuebleriaJota_v3/
         ├── App.jsx               # Rutas, catálogo y composición de providers
         ├── index.css             # Sistema de diseño y estilos de pantallas
         ├── main.jsx              # Punto de entrada React
-        ├── components/           # Catálogo, carrito, nav y ProtectedRoute
+        ├── components/           # Catálogo, carrusel, carrito, nav, ficha y ProtectedRoute
         ├── context/              # AuthContext, CartContext y sus objetos
         ├── hooks/                # useAuth, useCart y useCheckout
-        ├── pages/                # Admin, login, registro, perfil y pedidos
+        ├── pages/                # Admin (inicio, productos, pedidos, clientes, perfil), login, registro, perfil y pedidos
         ├── services/             # Cliente HTTP del checkout
         └── utils/                # Formato, stock y helpers de API
 ```

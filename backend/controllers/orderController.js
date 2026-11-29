@@ -5,6 +5,7 @@ const Product = require('../models/Product');
 const MAXIMO_ITEMS = 50;
 const MAXIMO_CLAVE_IDEMPOTENCIA = 128;
 const PATRON_OBJECT_ID = /^[a-f\d]{24}$/i;
+const ESTADOS_PEDIDO = ['pendiente', 'confirmado', 'cancelado'];
 
 const asyncHandler = (handler) => (request, response, next) =>
   Promise.resolve(handler(request, response, next)).catch(next);
@@ -342,8 +343,47 @@ const obtenerPedidosAdmin = asyncHandler(async (request, response) => {
   return response.status(200).json(pedidos.map(serializarPedidoAdmin));
 });
 
+const actualizarEstadoPedido = asyncHandler(async (request, response) => {
+  const { id } = request.params;
+  const { estado } = request.body ?? {};
+
+  if (!PATRON_OBJECT_ID.test(id)) {
+    return response.status(400).json({
+      status: 'error',
+      message: 'El identificador del pedido no es válido.',
+    });
+  }
+
+  if (!ESTADOS_PEDIDO.includes(estado)) {
+    return response.status(400).json({
+      status: 'error',
+      message: 'El estado del pedido no es válido.',
+    });
+  }
+
+  const pedido = await Order.findByIdAndUpdate(
+    id,
+    { estado },
+    { returnDocument: 'after', runValidators: true },
+  ).populate('usuario', 'nombre email');
+
+  if (!pedido) {
+    return response.status(404).json({
+      status: 'error',
+      message: 'El pedido no existe.',
+    });
+  }
+
+  return response.status(200).json({
+    status: 'ok',
+    message: 'Estado del pedido actualizado correctamente.',
+    data: serializarPedidoAdmin(pedido),
+  });
+});
+
 module.exports = {
   crearPedido,
   obtenerMisPedidos,
   obtenerPedidosAdmin,
+  actualizarEstadoPedido,
 };

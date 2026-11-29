@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import CampoPassword from '../components/CampoPassword';
 
 function Login() {
   const { iniciarSesion } = useAuth();
@@ -56,11 +57,10 @@ function Login() {
             required
           />
 
-          <label htmlFor="login-password">Contraseña</label>
-          <input
+          <CampoPassword
             id="login-password"
             name="password"
-            type="password"
+            label="Contraseña"
             autoComplete="current-password"
             value={formulario.password}
             onChange={handleChange}

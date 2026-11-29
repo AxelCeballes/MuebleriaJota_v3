@@ -3,11 +3,12 @@ import { useAuth } from '../../hooks/useAuth';
 import { formatoPrecio, normalizarTexto } from '../../utils/format';
 import {
   claseEstadoPedido,
+  ESTADOS_PEDIDO,
   etiquetaEstadoPedido,
   formatearFechaAdmin,
   idCorto,
 } from '../../utils/admin';
-import { obtenerPedidosAdmin } from '../../services/admin';
+import { actualizarEstadoPedido, obtenerPedidosAdmin } from '../../services/admin';
 
 function AdminPedidos() {
   const { token } = useAuth();
@@ -18,6 +19,8 @@ function AdminPedidos() {
   const [busqueda, setBusqueda] = useState('');
   const [estado, setEstado] = useState('todos');
   const [pedidoAbierto, setPedidoAbierto] = useState(null);
+  const [guardandoEstado, setGuardandoEstado] = useState(null);
+  const [mensajeEstado, setMensajeEstado] = useState(null);
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -62,6 +65,35 @@ function AdminPedidos() {
     });
   }, [pedidos, busqueda, estado]);
 
+  const handleCambiarEstado = async (pedido, nuevoEstado) => {
+    if (nuevoEstado === pedido.estado || guardandoEstado) return;
+
+    setGuardandoEstado(pedido._id);
+    setMensajeEstado(null);
+
+    try {
+      const actualizado = await actualizarEstadoPedido(token, pedido._id, nuevoEstado);
+      const estadoFinal = actualizado?.estado || nuevoEstado;
+
+      setPedidos((previos) =>
+        previos.map((item) =>
+          item._id === pedido._id ? { ...item, estado: estadoFinal } : item,
+        ),
+      );
+      setMensajeEstado({
+        tipo: 'ok',
+        texto: `Pedido #${idCorto(pedido._id)} actualizado a "${etiquetaEstadoPedido(estadoFinal)}".`,
+      });
+    } catch (err) {
+      setMensajeEstado({
+        tipo: 'error',
+        texto: err.message || 'No se pudo actualizar el estado del pedido.',
+      });
+    } finally {
+      setGuardandoEstado(null);
+    }
+  };
+
   return (
     <section className="admin-page">
       <header className="admin-section-heading">
@@ -85,12 +117,23 @@ function AdminPedidos() {
           <span>Estado</span>
           <select value={estado} onChange={(evento) => setEstado(evento.target.value)}>
             <option value="todos">Todos</option>
-            <option value="pendiente">Pendientes</option>
-            <option value="confirmado">Confirmados</option>
-            <option value="cancelado">Cancelados</option>
+            {ESTADOS_PEDIDO.map((valor) => (
+              <option key={valor} value={valor}>
+                {etiquetaEstadoPedido(valor)}
+              </option>
+            ))}
           </select>
         </label>
       </div>
+
+      {mensajeEstado && (
+        <p
+          className={`form-message${mensajeEstado.tipo === 'error' ? ' form-message-error' : ''}`}
+          role={mensajeEstado.tipo === 'error' ? 'alert' : 'status'}
+        >
+          {mensajeEstado.texto}
+        </p>
+      )}
 
       {cargando && <p className="admin-status" role="status">Cargando pedidos...</p>}
 
@@ -138,6 +181,20 @@ function AdminPedidos() {
                   <span className={`admin-badge ${claseEstadoPedido(pedido.estado)}`}>
                     {etiquetaEstadoPedido(pedido.estado)}
                   </span>
+
+                  <select
+                    className="admin-order-state-select"
+                    aria-label={`Cambiar estado del pedido #${idCorto(pedido._id)}`}
+                    value={pedido.estado}
+                    disabled={guardandoEstado === pedido._id}
+                    onChange={(evento) => handleCambiarEstado(pedido, evento.target.value)}
+                  >
+                    {ESTADOS_PEDIDO.map((valor) => (
+                      <option key={valor} value={valor}>
+                        {etiquetaEstadoPedido(valor)}
+                      </option>
+                    ))}
+                  </select>
 
                   <button
                     type="button"

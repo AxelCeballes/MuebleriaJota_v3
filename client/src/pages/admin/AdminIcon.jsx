@@ -4,6 +4,7 @@ const trazos = {
   productos: 'M21 8 12 3 3 8v8l9 5 9-5V8ZM3 8l9 5 9-5M12 13v8',
   clientes:
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  mensajes: 'M4 6h16v12H4V6Zm0 1 8 6 8-6',
   perfil: 'M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
   menu: 'M4 7h16M4 12h16M4 17h16',
   cerrar: 'M6 6l12 12M18 6 6 18',

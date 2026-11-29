@@ -19,7 +19,8 @@ function ProductList({
   const [precioMin, setPrecioMin] = useState('');
   const [precioMax, setPrecioMax] = useState('');
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
-  const [hayMasProductos, setHayMasProductos] = useState(false);
+  const [puedeRetroceder, setPuedeRetroceder] = useState(false);
+  const [puedeAvanzar, setPuedeAvanzar] = useState(false);
   const carruselRef = useRef(null);
 
   // Los filtros son independientes y se combinan en tiempo real.
@@ -40,12 +41,26 @@ function ProductList({
   useEffect(() => {
     if (!modoCarrusel || !carruselRef.current) return undefined;
     const elemento = carruselRef.current;
-    const actualizar = () => setHayMasProductos(elemento.scrollWidth > elemento.clientWidth + 4);
+    const actualizar = () => {
+      const hayDesborde = elemento.scrollWidth > elemento.clientWidth + 4;
+      setPuedeRetroceder(hayDesborde && elemento.scrollLeft > 4);
+      setPuedeAvanzar(hayDesborde && elemento.scrollLeft + elemento.clientWidth < elemento.scrollWidth - 4);
+    };
     actualizar();
-    if (typeof ResizeObserver === 'undefined') return undefined;
+    elemento.addEventListener('scroll', actualizar, { passive: true });
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', actualizar);
+      return () => {
+        elemento.removeEventListener('scroll', actualizar);
+        window.removeEventListener('resize', actualizar);
+      };
+    }
     const observer = new ResizeObserver(actualizar);
     observer.observe(elemento);
-    return () => observer.disconnect();
+    return () => {
+      elemento.removeEventListener('scroll', actualizar);
+      observer.disconnect();
+    };
   }, [modoCarrusel, productosFiltrados.length]);
 
   const ambientes = [...new Set(['Comedor', 'Dormitorio', 'Living', 'Cocina', 'Oficina', 'Exterior', 'Recibidor', ...productos.map((p) => p.ambiente).filter(Boolean)])].sort();
@@ -93,15 +108,38 @@ function ProductList({
 
   // En la portada solo se muestra la grilla; en el catálogo, buscador + grilla
   if (!mostrarBuscador) {
-    return <div className={modoCarrusel ? 'featured-carousel-wrap' : undefined}>
-      {modoCarrusel && hayMasProductos && <div className="carousel-controls">
-        <button type="button" aria-label="Productos anteriores" onClick={() => desplazarCarrusel(-1)}>‹</button>
-        <span className="carousel-dash">·</span>
-        <button type="button" aria-label="Productos siguientes" onClick={() => desplazarCarrusel(1)}>›</button>
-      </div>}
-      {grilla}
-      {modoCarrusel && <Link className="text-link featured-all-link" to="/productos">Ver todos los productos <span className="arrow-forward">→</span></Link>}
-    </div>;
+    if (!modoCarrusel) return grilla;
+
+    return (
+      <div className="featured-carousel-wrap">
+        <div className="featured-carousel-stage">
+          <button
+            type="button"
+            className="carousel-arrow carousel-arrow-prev"
+            aria-label="Productos anteriores"
+            onClick={() => desplazarCarrusel(-1)}
+            disabled={!puedeRetroceder}
+          >
+            ‹
+          </button>
+          {grilla}
+          <button
+            type="button"
+            className="carousel-arrow carousel-arrow-next"
+            aria-label="Productos siguientes"
+            onClick={() => desplazarCarrusel(1)}
+            disabled={!puedeAvanzar}
+          >
+            ›
+          </button>
+        </div>
+        <div className="featured-carousel-footer">
+          <Link className="featured-all-link" to="/productos">
+            Ver todos los productos <span className="arrow-forward" aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (

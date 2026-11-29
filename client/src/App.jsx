@@ -44,7 +44,7 @@ function HomePage({ productos, onAddToCart, onSelectProduct, cargando, error, on
         </div>
       </section>
 
-      <section className="section">
+      <section className="section featured-section">
         <div className="section-heading">
           <p className="eyebrow">SELECCIÓN JOTA</p>
           <h2>Piezas destacadas</h2>

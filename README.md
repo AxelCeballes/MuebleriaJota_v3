@@ -130,6 +130,10 @@ La importación del catálogo se explica en detalle más abajo.
 
 ## 🧪 Testing
 
+Cuenta de admin
+Correo: adminmuebleria@gmail.com
+Contraseña: muebleriajota123
+
 ### Backend
 
 Los tests del backend están implementados con **Jest**, **Supertest** y **mongodb-memory-server** (base de datos temporal en memoria para aislar las pruebas de la base real).
